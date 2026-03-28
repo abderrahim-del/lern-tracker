@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#1D9E75"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Lern-Tracker"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>10-Tage Lern-Tracker</title>
+<style>
+:root {
+  --green: #1D9E75;
+  --green-light: #E1F5EE;
+  --green-dark: #0F6E56;
+  --blue: #378ADD;
+  --blue-light: #E6F1FB;
+  --purple: #7F77DD;
+  --purple-light: #EEEDFE;
+  --gray-bg: #f5f5f3;
+  --white: #ffffff;
+  --border: #e5e5e3;
+  --text: #1a1a1a;
+  --text-muted: #888;
+  --text-light: #bbb;
+  --radius: 14px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--gray-bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Header */
+.header {
+  background: var(--green);
+  color: white;
+  padding: calc(16px + var(--safe-top)) 20px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.header h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; }
+.header-date { font-size: 12px; opacity: 0.85; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; }
+.header-progress { }
+.prog-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.prog-label { font-size: 12px; opacity: 0.9; }
+.prog-count { font-size: 13px; font-weight: 700; }
+.prog-bar-bg { height: 8px; background: rgba(255,255,255,0.25); border-radius: 999px; overflow: hidden; }
+.prog-bar-fill { height: 100%; background: white; border-radius: 999px; transition: width 0.5s ease; }
+
+/* Days streak */
+.streak-wrap { background: var(--white); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.streak-wrap::-webkit-scrollbar { display: none; }
+.streak-day {
+  flex-shrink: 0; width: 38px; height: 52px; border-radius: 10px;
+  border: 1.5px solid var(--border); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px;
+  font-size: 10px; color: var(--text-muted); background: var(--white);
+}
+.streak-day.active { border-color: var(--green); background: var(--green-light); color: var(--green-dark); }
+.streak-day.today { border-color: var(--green); border-width: 2px; }
+.streak-day .s-name { font-weight: 600; font-size: 10px; }
+.streak-day .s-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.streak-day.active .s-dot { background: var(--green); }
+.streak-day.today .s-dot { background: var(--green); }
+
+/* Content */
+.content { padding: 16px 16px calc(16px + var(--safe-bottom)); max-width: 680px; margin: 0 auto; }
+
+/* Day cards */
+.day-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
+}
+.day-card-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 14px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none; transition: background 0.15s;
+}
+.day-card-header:active { background: #fafaf8; }
+.day-color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dot-blue   { background: var(--blue); }
+.dot-green  { background: #639922; }
+.dot-purple { background: var(--purple); }
+.day-info { flex: 1; min-width: 0; }
+.day-date { font-size: 12px; color: var(--text-muted); margin-bottom: 2px; }
+.day-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-tag {
+  font-size: 10px; font-weight: 600; padding: 2px 7px;
+  border-radius: 999px; display: inline-block; margin-left: 6px;
+  vertical-align: middle;
+}
+.tag-blue   { background: var(--blue-light); color: #185FA5; }
+.tag-green  { background: #EAF3DE; color: #3B6D11; }
+.tag-purple { background: var(--purple-light); color: #3C3489; }
+.day-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.day-mini-prog { font-size: 12px; color: var(--text-muted); }
+.mini-bar { width: 60px; height: 5px; background: #efefed; border-radius: 999px; overflow: hidden; }
+.mini-bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
+.chevron { font-size: 10px; color: var(--text-light); transition: transform 0.25s; display: inline-block; }
+.chevron.open { transform: rotate(180deg); }
+
+/* Task list */
+.task-list { display: none; border-top: 1px solid var(--border); }
+.task-list.open { display: block; }
+.task-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px; border-bottom: 1px solid #f5f5f3;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background 0.1s;
+}
+.task-item:last-child { border-bottom: none; }
+.task-item:active { background: #fafaf8; }
+.task-check {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 1.5px solid var(--border); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--white); transition: all 0.18s;
+}
+.task-check.on { background: var(--green); border-color: var(--green); }
+.task-check svg { display: none; }
+.task-check.on svg { display: block; }
+.task-text { font-size: 14px; line-height: 1.4; flex: 1; transition: color 0.18s; }
+.task-text.done { color: var(--text-light); text-decoration: line-through; }
+
+/* Install banner */
+.install-banner {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  margin-bottom: 16px; display: flex; align-items: center; gap: 12px;
+}
+.install-icon { font-size: 28px; flex-shrink: 0; }
+.install-text h3 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.install-text p { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+.install-btn {
+  margin-left: auto; flex-shrink: 0; background: var(--green);
+  color: white; border: none; border-radius: 8px;
+  padding: 8px 14px; font-size: 13px; font-weight: 600;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.install-btn:active { opacity: 0.85; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>Lern-Tracker</h1>
+    <span class="header-date" id="header-date"></span>
+  </div>
+  <div class="header-progress">
+    <div class="prog-row">
+      <span class="prog-label">Gesamtfortschritt</span>
+      <span class="prog-count" id="total-count">0 / 51</span>
+    </div>
+    <div class="prog-bar-bg"><div class="prog-bar-fill" id="total-bar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="streak-wrap" id="streak"></div>
+
+<div class="content">
+  <div class="install-banner hidden" id="install-banner">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <h3>Als App installieren</h3>
+      <p>Füge den Tracker zu deinem Homescreen hinzu</p>
+    </div>
+    <button class="install-btn" id="install-btn">Installieren</button>
+  </div>
+
+  <div id="days-container"></div>
+</div>
+
+<script>
+var DAYS = [
+  { date:"29.03", fulldate:"29.03.2026", tag:"Tag 1", label:"Get Connected", color:"blue", isodate:"2026-03-29", tasks:[
+    "Module 1-2 anschauen",
+    "Notizen schreiben (Internet, Geraete, Verbindung)",
+    "GitHub Repo Get-Connected-Notes erstellen",
+    "README starten (Ziel + Inhalte)",
+    "30 min Wiederholen"
+  ]},
+  { date:"30.03", fulldate:"30.03.2026", tag:"Tag 2", label:"Get Connected", color:"blue", isodate:"2026-03-30", tasks:[
+    "Module 3-4 anschauen",
+    "Notizen (Netzwerke, Kommunikation)",
+    "GitHub erweitern (Tag 2 Inhalte)",
+    "README verbessern",
+    "30 min Wiederholen"
+  ]},
+  { date:"31.03", fulldate:"31.03.2026", tag:"Tag 3", label:"Get Connected", color:"blue", isodate:"2026-03-31", tasks:[
+    "Restliche Inhalte anschauen",
+    "Final Test machen",
+    "Zertifikat Screenshot speichern",
+    "Screenshot auf GitHub hochladen",
+    "30 min Wiederholen"
+  ]},
+  { date:"01.04", fulldate:"01.04.2026", tag:"Tag 4", label:"Cybersecurity", color:"green", isodate:"2026-04-01", tasks:[
+    "Kurs starten",
+    "Erste Module anschauen",
+    "GitHub Repo Cybersecurity-Notes erstellen",
+    "Notizen schreiben",
+    "30 min Wiederholen"
+  ]},
+  { date:"02.04", fulldate:"02.04.2026", tag:"Tag 5", label:"Cybersecurity", color:"green", isodate:"2026-04-02", tasks:[
+    "Themen: Angriffe und Bedrohungen",
+    "Notizen (Phishing, Malware, Hacker)",
+    "GitHub erweitern",
+    "Beispiele hinzufuegen",
+    "30 min Wiederholen"
+  ]},
+  { date:"03.04", fulldate:"03.04.2026", tag:"Tag 6", label:"Cybersecurity", color:"green", isodate:"2026-04-03", tasks:[
+    "Themen: Schutzmassnahmen",
+    "Notizen (Firewall, Passwort, Antivirus)",
+    "GitHub erweitern",
+    "Kleine Zusammenfassung schreiben",
+    "30 min Wiederholen"
+  ]},
+  { date:"04.04", fulldate:"04.04.2026", tag:"Tag 7", label:"Cybersecurity", color:"green", isodate:"2026-04-04", tasks:[
+    "Alles wiederholen",
+    "Final Test machen",
+    "Zertifikat speichern",
+    "Screenshot auf GitHub hochladen",
+    "README verbessern",
+    "30 min Wiederholen"
+  ]},
+  { date:"05.04", fulldate:"05.04.2026", tag:"Tag 8", label:"openHPI", color:"purple", isodate:"2026-04-05", tasks:[
+    "Kurs starten (Digitale Privatsphaere)",
+    "Erste Inhalte anschauen",
+    "GitHub Repo openHPI-Notes erstellen",
+    "Notizen schreiben",
+    "30 min Wiederholen"
+  ]},
+  { date:"06.04", fulldate:"06.04.2026", tag:"Tag 9", label:"openHPI", color:"purple", isodate:"2026-04-06", tasks:[
+    "Inhalte weiter bearbeiten",
+    "Notizen (Daten, Risiken, Schutz)",
+    "GitHub erweitern",
+    "Beispiele ergaenzen",
+    "30 min Wiederholen"
+  ]},
+  { date:"07.04", fulldate:"07.04.2026", tag:"Tag 10", label:"openHPI", color:"purple", isodate:"2026-04-07", tasks:[
+    "Kurs fertig machen",
+    "Test / Leistungsnachweis",
+    "Screenshot speichern",
+    "GitHub hochladen",
+    "README verbessern",
+    "30 min Wiederholen"
+  ]}
+];
+
+var STORAGE_KEY = 'lerntracker_pwa_v1';
+var state = {};
+try { var r = localStorage.getItem(STORAGE_KEY); if(r) state = JSON.parse(r); } catch(e) {}
+function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {} }
+function k(di,ti) { return di+'_'+ti; }
+
+function countDone(di) {
+  var n=0; for(var ti=0;ti<DAYS[di].tasks.length;ti++) if(state[k(di,ti)]) n++; return n;
+}
+
+function updateOverall() {
+  var total=0,done=0;
+  for(var di=0;di<DAYS.length;di++){ total+=DAYS[di].tasks.length; done+=countDone(di); }
+  document.getElementById('total-count').textContent = done+' / '+total;
+  document.getElementById('total-bar').style.width = (total>0?Math.round(done/total*100):0)+'%';
+}
+
+function updateDayBar(di) {
+  var done=countDone(di), total=DAYS[di].tasks.length;
+  var f=document.getElementById('mf-'+di), p=document.getElementById('mp-'+di);
+  if(f) f.style.width=Math.round(done/total*100)+'%';
+  if(p) p.textContent=done+'/'+total;
+}
+
+var colorBarMap={blue:'#378ADD',green:'#639922',purple:'#7F77DD'};
+var dayNames=['So','Mo','Di','Mi','Do','Fr','Sa'];
+
+function buildStreak() {
+  var el=document.getElementById('streak');
+  var today=new Date();
+  for(var i=0;i<DAYS.length;i++){
+    var d=new Date(DAYS[i].isodate);
+    var done=countDone(i);
+    var total=DAYS[i].tasks.length;
+    var div=document.createElement('div');
+    div.className='streak-day'+(done===total&&total>0?' active':'');
+    var todayStr=today.toISOString().slice(0,10);
+    if(DAYS[i].isodate===todayStr) div.className+=' today';
+    div.innerHTML='<span class="s-name">'+dayNames[d.getDay()]+'</span><div class="s-dot"></div><span style="font-size:10px">'+DAYS[i].date+'</span>';
+    el.appendChild(div);
+  }
+}
+
+function refreshStreak() {
+  var dots=document.querySelectorAll('.streak-day');
+  for(var i=0;i<dots.length;i++){
+    var done=countDone(i), total=DAYS[i].tasks.length;
+    dots[i].classList.toggle('active', done===total&&total>0);
+  }
+}
+
+function build() {
+  var now=new Date();
+  document.getElementById('header-date').textContent=
+    now.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
+
+  var container=document.getElementById('days-container');
+
+  for(var di=0;di<DAYS.length;di++){
+    (function(di){
+      var d=DAYS[di];
+
+      var card=document.createElement('div');
+      card.className='day-card';
+
+      var header=document.createElement('div');
+      header.className='day-card-header';
+
+      var dot=document.createElement('div');
+      dot.className='day-color-dot dot-'+d.color;
+
+      var info=document.createElement('div');
+      info.className='day-info';
+      var dateEl=document.createElement('div');
+      dateEl.className='day-date';
+      dateEl.textContent=d.fulldate+' · '+d.tag;
+      var nameEl=document.createElement('div');
+      nameEl.className='day-name';
+      nameEl.textContent='';
+      var tagEl=document.createElement('span');
+      tagEl.className='day-tag tag-'+d.color;
+      tagEl.textContent=d.label;
+      nameEl.appendChild(tagEl);
+      info.appendChild(dateEl);
+      info.appendChild(nameEl);
+
+      var right=document.createElement('div');
+      right.className='day-right';
+
+      var miniProg=document.createElement('span');
+      miniProg.className='day-mini-prog';
+      miniProg.id='mp-'+di;
+      miniProg.textContent='0/'+d.tasks.length;
+
+      var miniBar=document.createElement('div');
+      miniBar.className='mini-bar';
+      var miniFill=document.createElement('div');
+      miniFill.className='mini-bar-fill';
+      miniFill.id='mf-'+di;
+      miniFill.style.background=colorBarMap[d.color];
+      miniBar.appendChild(miniFill);
+
+      var chev=document.createElement('span');
+      chev.className='chevron';
+      chev.id='chev-'+di;
+      chev.textContent='\u25bc';
+
+      right.appendChild(miniProg);
+      right.appendChild(miniBar);
+      right.appendChild(chev);
+
+      header.appendChild(dot);
+      header.appendChild(info);
+      header.appendChild(right);
+
+      var taskList=document.createElement('div');
+      taskList.className='task-list';
+      taskList.id='tl-'+di;
+
+      d.tasks.forEach(function(t,ti){
+        var kk=k(di,ti);
+        var item=document.createElement('div');
+        item.className='task-item';
+
+        var chkEl=document.createElement('div');
+        chkEl.className='task-check'+(state[kk]?' on':'');
+        var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('width','12'); svg.setAttribute('height','12');
+        svg.setAttribute('viewBox','0 0 12 12'); svg.setAttribute('fill','none');
+        svg.setAttribute('stroke','white'); svg.setAttribute('stroke-width','2.5');
+        svg.setAttribute('stroke-linecap','round'); svg.setAttribute('stroke-linejoin','round');
+        var poly=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+        poly.setAttribute('points','2,6 5,9 10,3');
+        svg.appendChild(poly); chkEl.appendChild(svg);
+
+        var lblEl=document.createElement('span');
+        lblEl.className='task-text'+(state[kk]?' done':'');
+        lblEl.textContent=t;
+
+        item.addEventListener('click', function(){
+          state[kk]=!state[kk]; save();
+          chkEl.className='task-check'+(state[kk]?' on':'');
+          lblEl.className='task-text'+(state[kk]?' done':'');
+          updateDayBar(di); updateOverall(); refreshStreak();
+        });
+
+        item.appendChild(chkEl); item.appendChild(lblEl);
+        taskList.appendChild(item);
+      });
+
+      header.addEventListener('click', function(){
+        var open=taskList.classList.contains('open');
+        taskList.classList.toggle('open',!open);
+        chev.classList.toggle('open',!open);
+      });
+
+      card.appendChild(header);
+      card.appendChild(taskList);
+      container.appendChild(card);
+      updateDayBar(di);
+
+      // Auto-open today's day
+      var todayStr=new Date().toISOString().slice(0,10);
+      if(d.isodate===todayStr){
+        taskList.classList.add('open');
+        chev.classList.add('open');
+      }
+    })(di);
+  }
+
+  buildStreak();
+  updateOverall();
+}
+
+// PWA Install
+var deferredPrompt=null;
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  deferredPrompt=e;
+  document.getElementById('install-banner').classList.remove('hidden');
+});
+document.getElementById('install-btn').addEventListener('click', function(){
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function(){
+    deferredPrompt=null;
+    document.getElementById('install-banner').classList.add('hidden');
+  });
+});
+window.addEventListener('appinstalled', function(){
+  document.getElementById('install-banner').classList.add('hidden');
+});
+
+// Service Worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+
+build();
+</script>
+</body>
+</html>

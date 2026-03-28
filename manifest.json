@@ -1,0 +1,14 @@
+{
+  "name": "10-Tage Lern-Tracker",
+  "short_name": "Lern-Tracker",
+  "description": "Verfolge deinen 10-Tage Lernplan täglich",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f5f3",
+  "theme_color": "#1D9E75",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
